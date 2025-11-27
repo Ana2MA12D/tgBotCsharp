@@ -1,0 +1,5 @@
+E:\tgBotCsharp\tgBotCsharp\obj\Debug\net6.0\tgBotCsharp.csproj.AssemblyReference.cache
+E:\tgBotCsharp\tgBotCsharp\obj\Debug\net6.0\tgBotCsharp.GeneratedMSBuildEditorConfig.editorconfig
+E:\tgBotCsharp\tgBotCsharp\obj\Debug\net6.0\tgBotCsharp.AssemblyInfoInputs.cache
+E:\tgBotCsharp\tgBotCsharp\obj\Debug\net6.0\tgBotCsharp.AssemblyInfo.cs
+E:\tgBotCsharp\tgBotCsharp\obj\Debug\net6.0\tgBotCsharp.csproj.CoreCompileInputs.cache

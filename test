@@ -1,0 +1,232 @@
+// using Telegram.Bot;
+// using Telegram.Bot.Types;
+// using Telegram.Bot.Types.ReplyMarkups;
+// using System.Text.Json;
+// using System.Text;
+// using Telegram.Bot.Types.Enums;
+// using Telegram.Bot.Polling;
+// using DotNetEnv;
+
+// class Program
+// {
+//     //private static readonly string TOKEN = "7284082126:AAGE1JCTvZR0juINLwiJaCjLKeF7VndVhas";
+// //private static readonly string API_URL = "https://api.intelligence.io.solutions/api/v1/chat/completions";
+// private static readonly string API_URL = "https://openrouter.ai/api/v1/chat/completions";
+// //private static readonly string API_KEY = ""; // ДОБАВЬТЕ ВАШ API КЛЮЧ
+
+//     private static Dictionary<long, string> userStates = new Dictionary<long, string>();
+
+//    private static TelegramBotClient bot;
+//     private static HttpClient httpClient;
+
+// static async Task Main(string[] args)
+// {
+//     Env.Load();
+
+//     var token = Environment.GetEnvironmentVariable("TELEGRAM_BOT_TOKEN");
+
+//     if (string.IsNullOrEmpty(token))
+//     {
+//         Console.WriteLine("Ошибка: TELEGRAM_BOT_TOKEN не найден в переменных окружения");
+//         return;
+//     }
+
+//     bot = new TelegramBotClient(token);
+//     httpClient = new HttpClient();
+
+//     var me = await bot.GetMeAsync();
+//     Console.WriteLine($"Бот {me.FirstName} запущен!");
+
+//     using var cts = new CancellationTokenSource();
+
+//     // Начинаем получать сообщения
+//     bot.StartReceiving(
+//         HandleUpdateAsync,
+//         HandleErrorAsync,
+//         new ReceiverOptions()
+//         {
+//             AllowedUpdates = Array.Empty<UpdateType>()
+//         },
+//         cts.Token
+//     );
+
+//     Console.WriteLine("Нажмите любую клавишу для выхода...");
+//     Console.ReadKey();
+
+//     // Останавливаем бота
+//     cts.Cancel();
+// }
+//     private static async Task HandleUpdateAsync(ITelegramBotClient botClient, Update update, CancellationToken cancellationToken)
+//     {
+//         if (update.Message is not { } message)
+//             return;
+//         if (message.Text is not { } messageText)
+//             return;
+
+//         var chatId = message.Chat.Id;
+//         Console.WriteLine(chatId);
+//         var userName = message.From.FirstName;
+
+
+//         Console.WriteLine($"Получено сообщение '{messageText}' от {userName} в чате {chatId}.");
+//         if (messageText == "/start")
+//         {
+//             await ShowMainMenu(botClient, chatId, cancellationToken);
+//             return;
+//         }
+//         Console.WriteLine($"после чего то '{userStates}'");
+//         //Console.WriteLine(userStates.TryGetValue(chatId, out var state));
+//         if (userStates.TryGetValue(chatId, out var state))
+       
+//         {
+//             if (state == "waiting_for_income")
+//             {
+//                 Console.WriteLine("waiting_for_income");
+//                 await HandleBudgetIncome(botClient, chatId, messageText, cancellationToken);
+//                 userStates.Remove(chatId);
+//                 return;
+//             }
+//             else if (state == "waiting_for_savings")
+//             {
+//                 Console.WriteLine("waiting_for_savings");
+//                 await HandleSavingsGoal(botClient, chatId, messageText, cancellationToken);
+//                 userStates.Remove(chatId);
+//                 return;
+//             }
+//         }
+
+
+//         if (messageText == "Бюджет")
+//         {
+//             Console.WriteLine(messageText);
+//             userStates[chatId] = "waiting_for_income";
+//             await botClient.SendTextMessageAsync(chatId, "Введите сумму вашего дохода:", cancellationToken: cancellationToken);
+//         }
+//         else if (messageText == "Накопления")
+//         {
+//             userStates[chatId] = "waiting_for_savings";
+//             await botClient.SendTextMessageAsync(chatId, "Введите какую сумму и за сколько времени хотите накопить (например: '50000 за 12 месяцев'):", cancellationToken: cancellationToken);
+//         }
+//         else if (messageText == "Быстрые советы")
+//         {
+//             await SendQuickTips(botClient, chatId, cancellationToken);
+//         }
+//         else if (messageText == "Выход в главное меню")
+//         {
+//             await ShowMainMenu(botClient, chatId, cancellationToken);
+//         }
+//         else
+//         {
+//             Console.WriteLine("else messageText" + messageText);
+//             await HandleFinancialQuestion(botClient, chatId, messageText, cancellationToken);
+//         }
+//     }
+
+//     private static async Task ShowMainMenu(ITelegramBotClient botClient, long chatId, CancellationToken cancellationToken)
+//     {
+//         var keyboard = new ReplyKeyboardMarkup(new[]
+//         {
+//             new KeyboardButton[] { "Бюджет", "Накопления" },
+//             new KeyboardButton[] { "Быстрые советы", "Выход в главное меню" }
+//         })
+//         {
+//             ResizeKeyboard = true
+//         };
+
+//         await botClient.SendTextMessageAsync(
+//             chatId: chatId,
+//             text: "Главное меню. Выберите раздел или задайте финансовый вопрос:",
+//             replyMarkup: keyboard,
+//             cancellationToken: cancellationToken
+//         );
+//     }
+
+//     private static async Task HandleBudgetIncome(ITelegramBotClient botClient, long chatId, string incomeText, CancellationToken cancellationToken)
+//     {
+//         if (decimal.TryParse(incomeText, out decimal income))
+//         {
+//             var prompt = $"Пользователь имеет доход {income} рублей. Расскажи подробно как правильно спланировать бюджет на эту сумму: распределение по категориям, обязательные платежи, сбережения. Дай конкретные цифры и проценты.";
+//             Console.WriteLine( "HandleBudgetIncome"+  prompt );
+//             var response = await GetAIResponse(prompt);
+//             await botClient.SendTextMessageAsync(chatId, response, cancellationToken: cancellationToken);
+//             await ShowMainMenu(botClient, chatId, cancellationToken);
+//         }
+//         else
+//         {
+//             await botClient.SendTextMessageAsync(chatId, "Пожалуйста, введите корректную сумму дохода (только цифры):", cancellationToken: cancellationToken);
+//         }
+//     }
+
+//     private static async Task HandleSavingsGoal(ITelegramBotClient botClient, long chatId, string savingsText, CancellationToken cancellationToken)
+//     {
+//         var prompt = $"Пользователь хочет накопить: {savingsText}. Рассчитай сколько нужно откладывать в месяц, под какой процент лучше инвестировать и сколько процентов накопится в итоге. Дай конкретный план.";
+//         var response = await GetAIResponse(prompt);
+//         await botClient.SendTextMessageAsync(chatId, response, cancellationToken: cancellationToken);
+//         await ShowMainMenu(botClient, chatId, cancellationToken);
+//     }
+
+//     private static async Task SendQuickTips(ITelegramBotClient botClient, long chatId, CancellationToken cancellationToken)
+//     {
+//         var prompt = "Дай 3 коротких практических совета по планированию бюджета или накоплению денег. Каждый совет должен быть в одном предложении. Пронумеруй советы.";
+//         var response = await GetAIResponse(prompt);
+//         await botClient.SendTextMessageAsync(chatId, response, cancellationToken: cancellationToken);
+//         await ShowMainMenu(botClient, chatId, cancellationToken);
+//     }
+
+//     private static async Task HandleFinancialQuestion(ITelegramBotClient botClient, long chatId, string question, CancellationToken cancellationToken)
+//     {
+//         var prompt = $"Пользователь задает финансовый вопрос: {question}. Ответь как финансовый консультант - просто и понятно.";
+//         Console.WriteLine(prompt);
+//         var response = await GetAIResponse(prompt);
+//         Console.WriteLine("response" + response);
+//         await botClient.SendTextMessageAsync(chatId, response, cancellationToken: cancellationToken);
+//     }
+
+//     private static async Task<string> GetAIResponse(string prompt)
+//     {
+//         if (httpClient == null) return "Ошибка";
+
+//         var requestData = new
+//         {
+//             model="deepseek/deepseek-chat-v3-0324",
+//             messages = new[]
+//             {
+//                 new { role = "system", content = "Ты - финансовый консультант. Отвечай на русском. Понятными словами" },
+//                 new { role = "user", content = prompt }
+//             }
+//         };
+
+//         var json = JsonSerializer.Serialize(requestData);
+//         var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+//         httpClient.DefaultRequestHeaders.Clear();
+//         httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {Environment.GetEnvironmentVariable("API_KEY3")}");
+
+
+//         var response = await httpClient.PostAsync(API_URL, content);
+//         Console.WriteLine("response внутри типо АИ" + response);
+//         var responseContent = await response.Content.ReadAsStringAsync();
+        
+//         using var document = JsonDocument.Parse(responseContent);
+//         var root = document.RootElement;
+        
+//         var choices = root.GetProperty("choices");
+//         var firstChoice = choices[0];
+//         var message = firstChoice.GetProperty("message");
+//         var aiResponse = message.GetProperty("content").GetString() ?? "";
+
+//         if (aiResponse.Contains("</think>"))
+//         {
+//             var parts = aiResponse.Split(new[] { "</think>\n\n" }, StringSplitOptions.None);
+//             return parts.Length > 1 ? parts[1] : aiResponse;
+//         }
+
+//         return aiResponse;
+//     }
+
+//     private static Task HandleErrorAsync(ITelegramBotClient botClient, Exception exception, CancellationToken cancellationToken)
+//     {
+//         Console.WriteLine($"Ошибка 2312312312: {exception.Message}");
+//         return Task.CompletedTask;
+//     }
+// }
